@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evaluación de Modelos de Calidad – Duolingo</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #4ade80;
+    --green-dark: #16a34a;
+    --green-glow: rgba(74,222,128,0.15);
+    --navy: #050d1a;
+    --navy-mid: #0d1f38;
+    --navy-light: #162a4a;
+    --slate: #1e3a5f;
+    --gold: #f59e0b;
+    --coral: #f43f5e;
+    --sky: #38bdf8;
+    --purple: #8b5cf6;
+    --white: #ffffff;
+    --off: #f8fafc;
+    --gray: #64748b;
+    --border: rgba(255,255,255,0.08);
+    --shadow: 0 8px 40px rgba(5,13,26,0.35);
+    --radius: 16px;
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-body: 'IBM Plex Sans', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--navy);
+    color: #cbd5e1;
+    line-height: 1.7;
+    font-size: 15px;
+    overflow-x: hidden;
+  }
+
+  /* ── ANIMATED BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 10% 20%, rgba(74,222,128,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 80% at 90% 70%, rgba(56,189,248,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── GRID OVERLAY ── */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(5,13,26,0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 3rem;
+    height: 62px;
+  }
+
+  .nav-brand {
+    font-family: var(--font-mono);
+    font-weight: 600; font-size: 0.9rem;
+    color: var(--green);
+    letter-spacing: 1px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .nav-brand .sep-dot { color: rgba(255,255,255,0.2); }
+  .nav-brand span { color: rgba(255,255,255,0.6); font-weight: 400; }
+
+  nav ul { display: flex; gap: 0; list-style: none; }
+  nav ul li a {
+    display: flex; align-items: center;
+    padding: 0 1rem; height: 62px;
+    color: rgba(255,255,255,0.45);
+    font-size: 0.8rem; font-weight: 500;
+    text-decoration: none; letter-spacing: 0.5px;
+    text-transform: uppercase;
+    transition: color 0.2s;
+    border-bottom: 2px solid transparent;
+    position: relative;
+  }
+  nav ul li a::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--green);
+    transform: scaleX(0);
+    transition: transform 0.25s ease;
+  }
+  nav ul li a:hover { color: rgba(255,255,255,0.9); }
+  nav ul li a:hover::after { transform: scaleX(1); }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    padding: 7rem 3rem 5rem;
+    text-align: center;
+    overflow: hidden;
+    z-index: 1;
+  }
+
+  .hero-glow {
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(74,222,128,0.07) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: pulse-glow 6s ease-in-out infinite;
+  }
+  @keyframes pulse-glow {
+    0%,100% { transform: translate(-50%,-50%) scale(1); opacity: 0.6; }
+    50% { transform: translate(-50%,-50%) scale(1.15); opacity: 1; }
+  }
+
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(74,222,128,0.08);
+    border: 1px solid rgba(74,222,128,0.25);
+    color: var(--green);
+    padding: 6px 18px; border-radius: 50px;
+    font-size: 0.72rem; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 2rem;
+    animation: fadeDown 0.8s ease both;
+  }
+  .hero-eyebrow::before {
+    content: '';
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green);
+    animation: blink 2s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2.8rem, 6vw, 5rem);
+    font-weight: 800; line-height: 1.08;
+    color: #ffffff;
+    margin-bottom: 1.5rem;
+    letter-spacing: -1.5px;
+    animation: fadeUp 0.9s 0.1s ease both;
+  }
+  .hero h1 em {
+    color: var(--green);
+    font-style: italic;
+  }
+  .hero h1 .line2 {
+    color: rgba(255,255,255,0.35);
+    display: block;
+    font-size: 0.65em;
+    font-weight: 700;
+    letter-spacing: 0;
+    margin-top: 0.2em;
+  }
+
+  .hero-desc {
+    max-width: 560px; margin: 0 auto 3rem;
+    color: rgba(255,255,255,0.5);
+    font-size: 1rem; line-height: 1.8;
+    animation: fadeUp 0.9s 0.2s ease both;
+  }
+
+  .hero-card {
+    display: inline-flex; align-items: center; gap: 20px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 1.2rem 2rem; border-radius: var(--radius);
+    backdrop-filter: blur(8px);
+    animation: fadeUp 0.9s 0.3s ease both;
+  }
+  .hero-card-logo {
+    width: 52px; height: 52px; border-radius: 14px;
+    background: linear-gradient(135deg, #4ade80, #16a34a);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono);
+    font-weight: 600; font-size: 1.1rem;
+    color: #fff; letter-spacing: -1px;
+    flex-shrink: 0;
+  }
+  .hero-card-text { text-align: left; }
+  .hero-card-text strong { display: block; color: #fff; font-size: 1rem; }
+  .hero-card-text small { color: rgba(255,255,255,0.35); font-size: 0.78rem; }
+
+  /* ── SCORE CHIPS ── */
+  .hero-scores {
+    display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+    margin-top: 2.5rem;
+    animation: fadeUp 0.9s 0.4s ease both;
+  }
+  .score-chip {
+    display: flex; flex-direction: column; align-items: center;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px; padding: 0.8rem 1.5rem;
+    min-width: 120px;
+  }
+  .score-chip .model-lbl { font-size: 0.68rem; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.35); margin-bottom: 4px; }
+  .score-chip .score-val { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 600; line-height: 1; }
+  .score-chip .score-max { font-size: 0.7rem; color: rgba(255,255,255,0.3); }
+  .chip-g .score-val { color: var(--green); }
+  .chip-b .score-val { color: var(--sky); }
+  .chip-y .score-val { color: var(--gold); }
+
+  /* ── DIVIDER ── */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06) 30%, rgba(74,222,128,0.2) 50%, rgba(255,255,255,0.06) 70%, transparent);
+    position: relative; z-index: 1;
+  }
+
+  /* ── WRAPPER ── */
+  .wrapper { max-width: 1100px; margin: 0 auto; padding: 0 2.5rem; position: relative; z-index: 1; }
+
+  /* ── SECTIONS ── */
+  section { padding: 5rem 2.5rem; max-width: 1100px; margin: 0 auto; position: relative; z-index: 1; }
+
+  .section-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.7rem; font-weight: 600;
+    letter-spacing: 2.5px; text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 0.75rem;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-eyebrow::before {
+    content: '';
+    display: block; width: 20px; height: 1px;
+    background: var(--green);
+  }
+
+  h2 {
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+    font-weight: 800; letter-spacing: -0.5px;
+    color: #ffffff; margin-bottom: 0.6rem; line-height: 1.15;
+  }
+  h3 {
+    font-family: var(--font-body);
+    font-size: 1rem; font-weight: 600;
+    color: rgba(255,255,255,0.75);
+    margin-bottom: 0.8rem;
+    letter-spacing: 0.2px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-size: 0.8rem;
+  }
+  p { margin-bottom: 1rem; color: rgba(255,255,255,0.55); }
+
+  /* ── CARD ── */
+  .card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: var(--radius);
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    transition: border-color 0.3s;
+  }
+  .card:hover { border-color: rgba(255,255,255,0.14); }
+
+  /* ── MODEL BLOCK ── */
+  .model-block {
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: var(--shadow);
+    margin-bottom: 3rem;
+  }
+  .model-header {
+    padding: 1.8rem 2.2rem;
+    display: flex; align-items: flex-start; gap: 1.5rem;
+  }
+  .model-icon-box {
+    width: 56px; height: 56px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .model-icon-box svg { width: 26px; height: 26px; }
+  .model-title { font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; color: #fff; margin: 0 0 4px; }
+  .model-subtitle { font-size: 0.82rem; color: rgba(255,255,255,0.4); margin: 0; }
+
+  .model-body {
+    background: rgba(255,255,255,0.02);
+    border-top: 1px solid rgba(255,255,255,0.07);
+    padding: 2.2rem;
+  }
+  .model-desc {
+    background: rgba(255,255,255,0.03);
+    border-left: 3px solid rgba(255,255,255,0.12);
+    padding: 1rem 1.4rem;
+    border-radius: 0 10px 10px 0;
+    margin-bottom: 2rem;
+    font-size: 0.9rem;
+    line-height: 1.8;
+  }
+
+  /* ── MODEL COLORS ── */
+  .mh-green { background: linear-gradient(135deg, #0d2a1a, #0f3322); border-bottom: 1px solid rgba(74,222,128,0.15); }
+  .mh-green .model-icon-box { background: rgba(74,222,128,0.12); }
+  .mh-green .model-icon-box svg path, .mh-green .model-icon-box svg rect, .mh-green .model-icon-box svg circle { stroke: var(--green); }
+  .mh-green .model-title { color: #fff; }
+
+  .mh-sky { background: linear-gradient(135deg, #0a1f30, #0c2840); border-bottom: 1px solid rgba(56,189,248,0.15); }
+  .mh-sky .model-icon-box { background: rgba(56,189,248,0.12); }
+  .mh-sky .model-icon-box svg path, .mh-sky .model-icon-box svg rect, .mh-sky .model-icon-box svg circle { stroke: var(--sky); }
+
+  .mh-gold { background: linear-gradient(135deg, #1f1500, #281c00); border-bottom: 1px solid rgba(245,158,11,0.15); }
+  .mh-gold .model-icon-box { background: rgba(245,158,11,0.12); }
+  .mh-gold .model-icon-box svg path, .mh-gold .model-icon-box svg rect, .mh-gold .model-icon-box svg circle { stroke: var(--gold); }
+
+  /* ── CAPACITY BLOCK ── */
+  .cap-block {
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin: 1.2rem 0;
+    border: 1px solid transparent;
+  }
+  .cap-block-label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 1.2rem;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .cap-block-label span {
+    padding: 3px 12px; border-radius: 20px;
+    font-size: 0.68rem;
+  }
+  .cap-green { background: rgba(74,222,128,0.05); border-color: rgba(74,222,128,0.15); }
+  .cap-green .cap-block-label { color: #4ade80; }
+  .cap-green .cap-block-label span { background: rgba(74,222,128,0.15); color: #4ade80; }
+
+  .cap-blue { background: rgba(56,189,248,0.05); border-color: rgba(56,189,248,0.15); }
+  .cap-blue .cap-block-label { color: var(--sky); }
+  .cap-blue .cap-block-label span { background: rgba(56,189,248,0.15); color: var(--sky); }
+
+  .cap-yellow { background: rgba(245,158,11,0.05); border-color: rgba(245,158,11,0.15); }
+  .cap-yellow .cap-block-label { color: var(--gold); }
+  .cap-yellow .cap-block-label span { background: rgba(245,158,11,0.15); color: var(--gold); }
+
+  .cap-red { background: rgba(244,63,94,0.05); border-color: rgba(244,63,94,0.15); }
+  .cap-red .cap-block-label { color: var(--coral); }
+  .cap-red .cap-block-label span { background: rgba(244,63,94,0.15); color: var(--coral); }
+
+  .cap-purple { background: rgba(139,92,246,0.05); border-color: rgba(139,92,246,0.15); }
+  .cap-purple .cap-block-label { color: var(--purple); }
+  .cap-purple .cap-block-label span { background: rgba(139,92,246,0.15); color: var(--purple); }
+
+  /* ── EVAL TABLE ── */
+  .tbl-wrap { overflow-x: auto; border-radius: 10px; }
+  .eval-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  .eval-table th {
+    background: rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.5);
+    padding: 10px 14px; text-align: left;
+    font-weight: 600; font-size: 0.72rem;
+    letter-spacing: 0.8px; text-transform: uppercase;
+  }
+  .eval-table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    vertical-align: top;
+    color: rgba(255,255,255,0.65);
+  }
+  .eval-table tr:last-child td { border-bottom: none; }
+  .eval-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .eval-table td strong { color: rgba(255,255,255,0.85); font-weight: 600; }
+
+  /* ── BADGE ── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 6px;
+    font-size: 0.7rem; font-weight: 600;
+    font-family: var(--font-mono);
+    white-space: nowrap;
+  }
+  .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+  .b-ex  { background: rgba(74,222,128,0.12); color: #4ade80; border: 1px solid rgba(74,222,128,0.25); }
+  .b-ex::before { background: #4ade80; }
+  .b-bu  { background: rgba(56,189,248,0.12); color: var(--sky); border: 1px solid rgba(56,189,248,0.25); }
+  .b-bu::before { background: var(--sky); }
+  .b-re  { background: rgba(245,158,11,0.12); color: var(--gold); border: 1px solid rgba(245,158,11,0.25); }
+  .b-re::before { background: var(--gold); }
+  .b-ma  { background: rgba(244,63,94,0.12); color: var(--coral); border: 1px solid rgba(244,63,94,0.25); }
+  .b-ma::before { background: var(--coral); }
+
+  /* ── SUBTOTAL ROW ── */
+  .subtotal-row {
+    display: flex; justify-content: flex-end; align-items: center; gap: 8px;
+    margin-top: 1rem; padding-top: 0.8rem;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    font-family: var(--font-mono); font-size: 0.82rem;
+    color: rgba(255,255,255,0.4);
+  }
+  .subtotal-row strong {
+    font-size: 1rem; color: rgba(255,255,255,0.8);
+  }
+
+  /* ── SCORE GRID ── */
+  .score-row {
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .score-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px; padding: 1.4rem;
+    text-align: center;
+  }
+  .score-box .sc-label { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.3); margin-bottom: 8px; }
+  .score-box .sc-num { font-family: var(--font-mono); font-size: 2.2rem; font-weight: 600; line-height: 1; }
+  .score-box .sc-of { font-size: 0.72rem; color: rgba(255,255,255,0.25); }
+  .sb-g .sc-num { color: var(--green); }
+  .sb-b .sc-num { color: var(--sky); }
+  .sb-y .sc-num { color: var(--gold); }
+  .sb-r .sc-num { color: var(--coral); }
+
+  /* ── PROGRESS ── */
+  .prog { background: rgba(255,255,255,0.06); border-radius: 50px; height: 6px; overflow: hidden; margin-top: 8px; }
+  .prog-fill { height: 100%; border-radius: 50px; }
+  .pf-g { background: linear-gradient(90deg, #16a34a, #4ade80); }
+  .pf-b { background: linear-gradient(90deg, #0369a1, #38bdf8); }
+  .pf-y { background: linear-gradient(90deg, #b45309, #f59e0b); }
+  .pf-r { background: linear-gradient(90deg, #be123c, #f43f5e); }
+  .pf-p { background: linear-gradient(90deg, #6d28d9, #8b5cf6); }
+
+  /* ── TOTAL BOX ── */
+  .total-box {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: var(--radius);
+    padding: 2.5rem;
+    text-align: center; margin-top: 1.5rem;
+    position: relative; overflow: hidden;
+  }
+  .total-box::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(74,222,128,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .total-box .total-num {
+    font-family: var(--font-display);
+    font-size: 4.5rem; font-weight: 800; color: var(--green); line-height: 1;
+    display: block;
+  }
+  .total-box .total-label { color: rgba(255,255,255,0.4); font-size: 0.85rem; margin: 0.5rem 0 0; }
+  .total-box .total-verdict {
+    display: inline-block; margin-top: 0.8rem;
+    background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.2);
+    color: var(--green); padding: 5px 16px; border-radius: 30px;
+    font-size: 0.75rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+  }
+
+  /* ── SCALE GRID ── */
+  .scale-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; margin: 1.5rem 0; }
+  .scale-item {
+    border-radius: 12px; padding: 1.2rem;
+    text-align: center;
+    border: 1px solid transparent;
+  }
+  .scale-item .sv { font-family: var(--font-mono); font-size: 2rem; font-weight: 700; display: block; margin-bottom: 4px; }
+  .scale-item .sl { font-size: 0.68rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; }
+  .si-4 { background: rgba(74,222,128,0.07); border-color: rgba(74,222,128,0.2); }
+  .si-4 .sv, .si-4 .sl { color: var(--green); }
+  .si-3 { background: rgba(56,189,248,0.07); border-color: rgba(56,189,248,0.2); }
+  .si-3 .sv, .si-3 .sl { color: var(--sky); }
+  .si-2 { background: rgba(245,158,11,0.07); border-color: rgba(245,158,11,0.2); }
+  .si-2 .sv, .si-2 .sl { color: var(--gold); }
+  .si-1 { background: rgba(244,63,94,0.07); border-color: rgba(244,63,94,0.2); }
+  .si-1 .sv, .si-1 .sl { color: var(--coral); }
+
+  /* ── APP INFO ── */
+  .app-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; }
+  .data-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+  .data-table td { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.85rem; }
+  .data-table td:first-child { color: rgba(255,255,255,0.3); font-family: var(--font-mono); font-size: 0.75rem; width: 42%; }
+  .data-table td:last-child { color: rgba(255,255,255,0.75); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table a { color: var(--green); text-decoration: none; }
+
+  .features-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-top: 1rem; }
+  .features-list li {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 14px; border-radius: 10px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    font-size: 0.86rem; color: rgba(255,255,255,0.6);
+  }
+  .features-list li span { color: var(--green); font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; margin-top: 2px; flex-shrink: 0; }
+  .features-list li strong { color: rgba(255,255,255,0.85); }
+
+  /* ── BOEHM LEVELS ── */
+  .level-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; margin: 1.5rem 0; }
+  .level-card {
+    border-radius: 12px; padding: 1.2rem;
+    border: 1px solid rgba(255,255,255,0.07);
+    text-align: center;
+  }
+  .level-card .lc-icon { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+  .level-card .lc-title { color: #fff; font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; }
+  .level-card .lc-items { font-size: 0.76rem; color: rgba(255,255,255,0.35); line-height: 1.6; }
+  .lc-1 { background: rgba(56,189,248,0.05); }
+  .lc-1 .lc-icon { color: var(--sky); }
+  .lc-2 { background: rgba(74,222,128,0.05); }
+  .lc-2 .lc-icon { color: var(--green); }
+  .lc-3 { background: rgba(245,158,11,0.05); }
+  .lc-3 .lc-icon { color: var(--gold); }
+
+  /* ── RESULTS SECTION ── */
+  .compare-row {
+    margin-bottom: 1.8rem;
+  }
+  .compare-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px;
+  }
+  .compare-name { font-weight: 600; font-size: 0.9rem; color: rgba(255,255,255,0.8); }
+  .compare-score { font-family: var(--font-mono); font-weight: 700; font-size: 1.1rem; }
+  .compare-bar { background: rgba(255,255,255,0.05); border-radius: 50px; height: 10px; overflow: hidden; }
+  .compare-fill { height: 100%; border-radius: 50px; }
+  .compare-sub { font-size: 0.75rem; color: rgba(255,255,255,0.3); margin-top: 6px; font-family: var(--font-mono); }
+
+  .avg-banner {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: var(--radius); padding: 1.5rem 2rem;
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem;
+  }
+  .avg-banner .avg-num { font-family: var(--font-display); font-size: 2.5rem; font-weight: 800; color: var(--green); }
+  .avg-banner .avg-label { font-size: 0.72rem; color: rgba(255,255,255,0.3); letter-spacing: 1px; text-transform: uppercase; font-family: var(--font-mono); }
+  .avg-banner p { font-size: 0.88rem; color: rgba(255,255,255,0.4); max-width: 420px; line-height: 1.7; margin: 0; }
+
+  .strengths-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2rem; }
+  .metric-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 0.83rem; gap: 12px;
+  }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-name { color: rgba(255,255,255,0.6); flex: 1; }
+  .metric-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .metric-mini { width: 80px; height: 5px; background: rgba(255,255,255,0.06); border-radius: 50px; overflow: hidden; }
+  .metric-pct { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; width: 36px; text-align: right; }
+  .str-head { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 0.8rem; }
+
+  /* ── CONCLUSIONS ── */
+  .conc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; margin-top: 1.5rem; }
+  .conc-card {
+    border-radius: 14px; padding: 1.5rem;
+    border: 1px solid rgba(255,255,255,0.07);
+    background: rgba(255,255,255,0.02);
+    transition: transform 0.3s, border-color 0.3s;
+  }
+  .conc-card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.13); }
+  .conc-card h4 {
+    font-family: var(--font-body);
+    font-size: 0.82rem; font-weight: 700;
+    color: rgba(255,255,255,0.8); margin-bottom: 0.7rem;
+    letter-spacing: 0.3px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .conc-card h4::before {
+    content: '';
+    width: 4px; height: 16px; border-radius: 2px; flex-shrink: 0;
+  }
+  .conc-card p { font-size: 0.84rem; margin: 0; line-height: 1.75; }
+  .cc-g h4::before { background: var(--green); }
+  .cc-b h4::before { background: var(--sky); }
+  .cc-y h4::before { background: var(--gold); }
+  .cc-r h4::before { background: var(--coral); }
+
+  .rec-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; margin-top: 1.5rem; }
+  .rec-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px; padding: 1.2rem;
+    font-size: 0.83rem;
+  }
+  .rec-card .rec-num {
+    font-family: var(--font-mono);
+    font-size: 0.7rem; color: var(--green);
+    font-weight: 600; letter-spacing: 1px;
+    margin-bottom: 8px; display: block;
+  }
+  .rec-card .rec-title { color: rgba(255,255,255,0.8); font-weight: 600; margin-bottom: 6px; }
+  .rec-card .rec-body { color: rgba(255,255,255,0.4); line-height: 1.7; }
+
+  .final-note {
+    margin-top: 2rem;
+    padding: 1.5rem 2rem;
+    background: rgba(74,222,128,0.04);
+    border: 1px solid rgba(74,222,128,0.15);
+    border-radius: var(--radius);
+    font-size: 0.88rem;
+    color: rgba(255,255,255,0.5);
+    line-height: 1.8;
+  }
+  .final-note strong { color: var(--green); }
+
+  .refs-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-top: 1rem; }
+  .refs-list li {
+    padding: 10px 14px; border-radius: 8px;
+    background: rgba(255,255,255,0.025);
+    font-size: 0.82rem; color: rgba(255,255,255,0.45);
+    border-left: 2px solid rgba(255,255,255,0.08);
+    line-height: 1.65;
+  }
+  .refs-list li em { color: rgba(255,255,255,0.6); font-style: italic; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: rgba(255,255,255,0.02);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    text-align: center; padding: 2.5rem;
+    font-size: 0.8rem; color: rgba(255,255,255,0.25);
+    margin-top: 3rem; position: relative; z-index: 1;
+  }
+  footer a { color: var(--green); text-decoration: none; }
+  footer p + p { margin-top: 6px; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .reveal-d1 { transition-delay: 0.1s; }
+  .reveal-d2 { transition-delay: 0.2s; }
+  .reveal-d3 { transition-delay: 0.3s; }
+
+  /* ── COUNTER ANIMATION ── */
+  .count-anim { display: inline-block; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 800px) {
+    nav ul { display: none; }
+    .app-grid, .strengths-grid, .conc-grid, .rec-grid, .score-row { grid-template-columns: 1fr; }
+    .scale-grid, .level-grid { grid-template-columns: repeat(2,1fr); }
+    section { padding: 3rem 1.2rem; }
+    .hero { padding: 5rem 1.2rem 3.5rem; }
+    .model-body { padding: 1.5rem 1.2rem; }
+    nav { padding: 0 1.2rem; }
+  }
+
+  /* ── TABLE STRIPING ALTERNATIVE ── */
+  .eval-table tbody tr:nth-child(odd) td { background: rgba(255,255,255,0.015); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">EVAL<span class="sep-dot"> / </span><span>Calidad Software</span></div>
+  <ul>
+    <li><a href="#inicio">Inicio</a></li>
+    <li><a href="#app">Aplicación</a></li>
+    <li><a href="#mccall">McCall</a></li>
+    <li><a href="#boehm">Boehm</a></li>
+    <li><a href="#furps">FURPS</a></li>
+    <li><a href="#resultados">Resultados</a></li>
+    <li><a href="#conclusiones">Conclusiones</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero" id="inicio">
+  <div class="hero-glow"></div>
+  <div class="hero-eyebrow">Evaluación de Calidad de Software</div>
+  <h1>
+    Modelos de Calidad<br>aplicados a <em>Duolingo</em>
+    <span class="line2">McCall · Boehm · FURPS</span>
+  </h1>
+  <p class="hero-desc">Análisis sistemático de calidad sobre la plataforma de aprendizaje de idiomas más utilizada a nivel mundial, aplicando tres modelos clásicos de evaluación de software.</p>
+
+  <div class="hero-card">
+    <div class="hero-card-logo">DL</div>
+    <div class="hero-card-text">
+      <strong>Duolingo</strong>
+      <small>duolingo.com &nbsp;·&nbsp; App Web + Móvil &nbsp;·&nbsp; Aprendizaje de idiomas</small>
+    </div>
+  </div>
+
+  <div class="hero-scores">
+    <div class="score-chip chip-g">
+      <span class="model-lbl">McCall</span>
+      <span class="score-val">89</span>
+      <span class="score-max">/100</span>
+    </div>
+    <div class="score-chip chip-b">
+      <span class="model-lbl">Boehm</span>
+      <span class="score-val">87.5</span>
+      <span class="score-max">/100</span>
+    </div>
+    <div class="score-chip chip-y">
+      <span class="model-lbl">FURPS</span>
+      <span class="score-val">85</span>
+      <span class="score-max">/100</span>
+    </div>
+    <div class="score-chip" style="border-color:rgba(255,255,255,0.15);">
+      <span class="model-lbl">Promedio</span>
+      <span class="score-val" style="color:#fff;">87.2</span>
+      <span class="score-max">/100</span>
+    </div>
+  </div>
+</div>
+<div class="divider"></div>
+
+<!-- APP INFO -->
+<section id="app">
+  <div class="section-eyebrow">Recurso evaluado</div>
+  <h2>Descripción de la Aplicación</h2>
+  <p style="margin-bottom:2rem; max-width:680px;">Duolingo es la plataforma seleccionada para aplicar los tres modelos de calidad. A continuación se presentan sus características principales y la justificación de la selección.</p>
+
+  <div class="card reveal">
+    <div class="app-grid">
+      <div>
+        <h3>Acerca de Duolingo</h3>
+        <p style="font-size:0.88rem; line-height:1.8;">Duolingo es una plataforma educativa digital para el aprendizaje de idiomas, disponible como aplicación web y móvil. Fundada en 2011 por Luis von Ahn, utiliza gamificación e inteligencia artificial para enseñar más de 40 idiomas de manera gratuita a más de 500 millones de usuarios.</p>
+        <table class="data-table">
+          <tr><td>Nombre</td><td>Duolingo</td></tr>
+          <tr><td>URL</td><td><a href="https://www.duolingo.com" target="_blank">duolingo.com</a></td></tr>
+          <tr><td>Tipo</td><td>Aplicación web / móvil educativa</td></tr>
+          <tr><td>Licencia</td><td>Freemium (gratis + Duolingo Plus)</td></tr>
+          <tr><td>Tecnología</td><td>React, Python, PostgreSQL, AWS</td></tr>
+          <tr><td>Usuarios</td><td>+500 millones registrados</td></tr>
+        </table>
+      </div>
+      <div>
+        <h3>Características Principales</h3>
+        <ul class="features-list">
+          <li><span>01</span><div><strong>Gamificación</strong> — Rachas, ligas, XP y logros para motivar el aprendizaje</div></li>
+          <li><span>02</span><div><strong>IA adaptativa</strong> — Lecciones personalizadas al ritmo de cada usuario</div></li>
+          <li><span>03</span><div><strong>Multiplataforma</strong> — Disponible en Web, iOS y Android</div></li>
+          <li><span>04</span><div><strong>+40 idiomas</strong> — Amplia oferta de cursos estructurados</div></li>
+          <li><span>05</span><div><strong>Reconocimiento de voz</strong> — Práctica de pronunciación en tiempo real</div></li>
+          <li><span>06</span><div><strong>Accesibilidad</strong> — Compatible con lectores de pantalla y ajustes visuales</div></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SCALE -->
+<section style="padding-top:0;">
+  <div class="card reveal" style="background:rgba(74,222,128,0.03); border-color:rgba(74,222,128,0.12);">
+    <div class="section-eyebrow">Escala general</div>
+    <h2 style="font-size:1.7rem; margin-bottom:1.5rem;">Tabla de Valoración Aplicada</h2>
+    <div class="scale-grid">
+      <div class="scale-item si-4"><span class="sv">4</span><span class="sl">Excelente</span></div>
+      <div class="scale-item si-3"><span class="sv">3</span><span class="sl">Bueno</span></div>
+      <div class="scale-item si-2"><span class="sv">2</span><span class="sl">Regular</span></div>
+      <div class="scale-item si-1"><span class="sv">1</span><span class="sl">Malo</span></div>
+    </div>
+    <p style="font-size:0.82rem; margin:0; color:rgba(255,255,255,0.3);">Esta escala se aplica de forma uniforme en la evaluación de los tres modelos de calidad del presente informe.</p>
+  </div>
+</section>
+
+<!-- MCCALL -->
+<section id="mccall">
+  <div class="section-eyebrow">Modelo 01</div>
+  <h2>McCall</h2>
+  <p style="max-width:640px; margin-bottom:2.5rem;">Propuesto en 1977, descompone la calidad en tres capacidades desde la perspectiva del usuario: Operación, Transición y Revisión.</p>
+
+  <div class="model-block reveal">
+    <div class="model-header mh-green">
+      <div class="model-icon-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+          <path stroke="rgba(74,222,128,0.4)" d=""/>
+        </svg>
+      </div>
+      <div>
+        <div class="model-title">Modelo de McCall</div>
+        <div class="model-subtitle">McCall, Richards &amp; Walters — 1977 · Factores, Criterios y Métricas</div>
+      </div>
+    </div>
+    <div class="model-body">
+      <div class="model-desc">
+        El modelo descompone la calidad en <strong style="color:rgba(255,255,255,0.8);">tres capacidades</strong>: Operación (uso diario del sistema), Transición (portabilidad y adaptación) y Revisión (mantenimiento y mejora). Cada capacidad agrupa factores que se evalúan mediante métricas específicas. Puntaje máximo total: <strong style="color:var(--green);">100 puntos</strong>.
+      </div>
+
+      <!-- OPERACIÓN -->
+      <div class="cap-block cap-green">
+        <div class="cap-block-label">Capacidad de Operación <span>40 puntos</span></div>
+        <div class="tbl-wrap">
+          <table class="eval-table">
+            <thead>
+              <tr>
+                <th>Métrica</th><th>Factor</th><th>Pregunta de evaluación</th><th>Esperado</th><th>Obtenido</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Compleción de funciones</strong></td>
+                <td>Corrección</td>
+                <td>¿Duolingo implementa todas las funciones necesarias para el aprendizaje de idiomas (lecciones, práctica, evaluación)?</td>
+                <td><span class="badge b-ex">Excelente</span></td>
+                <td><span class="badge b-ex">Excelente — 4</span></td>
+              </tr>
+              <tr>
+                <td><strong>Complejidad del sistema</strong></td>
+                <td>Confiabilidad</td>
+                <td>¿La plataforma mantiene disponibilidad estable y los datos del usuario son consistentes entre sesiones?</td>
+                <td><span class="badge b-ex">Excelente</span></td>
+                <td><span class="badge b-bu">Bueno — 3</span></td>
+              </tr>
+              <tr>
+                <td><strong>Operatividad</strong></td>
+                <td>Usabilidad</td>
+                <td>¿La interfaz es intuitiva, con navegación clara y fluida tanto en web como en móvil?</td>
+                <td><span class="badge b-ex">Excelente</span></td>
+                <td><span class="badge b-ex">Excelente — 4</span></td>
+              </tr>
+              <tr>
+                <td><strong>Seguridad</strong></td>
+                <td>Integridad</td>
+                <td>¿La plataforma protege los datos del usuario con cifrado y autenticación segura?</td>
+                <td><span class="badge b-ex">Excelente</span></td>
+                <td><span class="badge b-bu">Bueno — 3</span></td>
+              </tr>
+              <tr>
+                <td><strong>Eficiencia de ejecución</strong></td>
+                <td>Corrección</td>
+                <td>¿Los recursos (audios, ejercicios, videos) cargan en tiempo razonable sin interrupciones?</td>
+                <td><span class="badge b-bu">Bueno</span></td>
+                <td><span class="badge b-bu">Bueno — 3</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="subtotal-row">Subtotal Operación: <strong>34 / 40</strong></div>
+      </div>
+
+      <!-- TRANSICIÓN -->
+      <div class="cap-block cap-blue">
+        <div class="cap-block-label">Capacidad de Transición <span>30 puntos</span></div>
+        <div class="tbl-wrap">
+          <table class="eval-table">
+            <thead>
+              <tr><th>Métrica</th><th>Factor</th><th>Pregunta de evaluación</th><th>Esperado</th><th>Obtenido</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Independencia del hardware</strong></td>
+                <td>Portabilidad</td>
+                <td>¿Duolingo funciona correctamente en distintos dispositivos (PC, tablet, móvil) y navegadores?</td>
+                <td><span class="badge b-ex">Excelente</span></td>
+                <td><span class="badge b-ex">Excelente — 4</span></td>
+              </tr>
+              <tr>
+                <td><strong>Modularidad</strong></td>
+                <td>Reusabilidad</td>
+                <td>¿Los módulos de lecciones son reutilizables de forma estructurada entre cursos?</td>
+                <td><span class="badge b-bu">Bueno</span></td>
+                <td><span class="badge b-bu">Bueno — 3</span></td>
+              </tr>
+              <tr>
+                <td><strong>Estandarización de comunicaciones</strong></td>
+                <td>Interoperabilidad</td>
+                <td>¿La plataforma se integra con servicios externos (Google, Apple ID, APIs de terceros)?</td>
+                <td><span class="badge b-bu">Bueno</span></td>
+                <td><span class="badge b-ex">Excelente — 4</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="subtotal-row">Subtotal Transición: <strong>28 / 30</strong></div>
+      </div>
+
+      <!-- REVISIÓN -->
+      <div class="cap-block cap-yellow">
+        <div class="cap-block-label">Capacidad de Revisión <span>30 puntos</span></div>
+        <div class="tbl-wrap">
+          <table class="eval-table">
+            <thead>
+              <tr><th>Métrica</th><th>Factor</th><th>Pregunta de evaluación</th><th>Esperado</th><th>Obtenido</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Auto documentación</strong></td>
+                <td>Facilidad de Mantenimiento</td>
+                <td>¿El sistema presenta actualizaciones frecuentes y corrección oportuna de errores reportados?</td>
+                <td><span class="badge b-ex">Excelente</span></td>
+                <td><span class="badge b-ex">Excelente — 4</span></td>
+              </tr>
+              <tr>
+                <td><strong>Capacidad de expansión</strong></td>
+                <td>Flexibilidad</td>
+                <td>¿La plataforma ha incorporado nuevas funcionalidades (IA, historias, podcasts) de forma escalable?</td>
+                <td><span class="badge b-ex">Excelente</span></td>
+                <td><span class="badge b-ex">Excelente — 4</span></td>
+              </tr>
+              <tr>
+                <td><strong>Instrumentación</strong></td>
+                <td>Facilidad de Prueba</td>
+                <td>¿El sistema permite verificar el progreso y detectar errores de aprendizaje mediante evaluaciones?</td>
+                <td><span class="badge b-bu">Bueno</span></td>
+                <td><span class="badge b-bu">Bueno — 3</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="subtotal-row">Subtotal Revisión: <strong>27 / 30</strong></div>
+      </div>
+
+      <h3 style="margin-top:2rem; margin-bottom:1rem;">Resultados Consolidados — McCall</h3>
+      <div class="score-row">
+        <div class="score-box sb-g">
+          <div class="sc-label">Operación</div>
+          <div class="sc-num">34</div>
+          <div class="sc-of">/ 40 puntos</div>
+          <div class="prog"><div class="prog-fill pf-g" style="width:85%"></div></div>
+        </div>
+        <div class="score-box sb-b">
+          <div class="sc-label">Transición</div>
+          <div class="sc-num">28</div>
+          <div class="sc-of">/ 30 puntos</div>
+          <div class="prog"><div class="prog-fill pf-b" style="width:93%"></div></div>
+        </div>
+        <div class="score-box sb-y">
+          <div class="sc-label">Revisión</div>
+          <div class="sc-num">27</div>
+          <div class="sc-of">/ 30 puntos</div>
+          <div class="prog"><div class="prog-fill pf-y" style="width:90%"></div></div>
+        </div>
+      </div>
+      <div class="total-box">
+        <span class="total-num">89/100</span>
+        <p class="total-label">Puntaje Total Modelo McCall</p>
+        <span class="total-verdict">Calidad Muy Buena</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BOEHM -->
+<section id="boehm">
+  <div class="section-eyebrow">Modelo 02</div>
+  <h2>Boehm</h2>
+  <p style="max-width:640px; margin-bottom:2.5rem;">Propuesto por Barry Boehm en 1978, define la calidad mediante tres niveles jerárquicos de características: alto nivel, nivel intermedio y características primitivas medibles.</p>
+
+  <div class="model-block reveal">
+    <div class="model-header mh-sky">
+      <div class="model-icon-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>
+          <path d="M7 8h3"/><path d="M7 12h3"/><path d="M14 8h3"/><path d="M14 12h3"/>
+        </svg>
+      </div>
+      <div>
+        <div class="model-title">Modelo de Boehm</div>
+        <div class="model-subtitle">Barry Boehm — 1978 · Características de Alto, Intermedio y Primitivo nivel</div>
+      </div>
+    </div>
+    <div class="model-body">
+      <div class="model-desc">
+        Similar al modelo de McCall, Boehm plantea <strong style="color:rgba(255,255,255,0.8);">3 niveles jerárquicos</strong>: características de alto nivel (Utilidad, Mantenimiento, Portabilidad), características de nivel intermedio (factores) y características primitivas medibles. Permite evaluar desde perspectivas técnicas y funcionales.
+      </div>
+
+      <div class="level-grid">
+        <div class="level-card lc-1">
+          <div class="lc-icon">Alto nivel</div>
+          <div class="lc-title">Características Abstractas</div>
+          <div class="lc-items">Utilidad · Mantenimiento · Portabilidad</div>
+        </div>
+        <div class="level-card lc-2">
+          <div class="lc-icon">Nivel intermedio</div>
+          <div class="lc-title">Factores Evaluables</div>
+          <div class="lc-items">Confiabilidad · Eficiencia · Usabilidad · Comprensibilidad · Flexibilidad · Modificabilidad</div>
+        </div>
+        <div class="level-card lc-3">
+          <div class="lc-icon">Primitivas</div>
+          <div class="lc-title">Métricas Medibles</div>
+          <div class="lc-items">Independencia · Completitud · Exactitud · Consistencia · Accesibilidad · Concisión · Expansividad</div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:2rem; margin-bottom:1rem;">Cuestionario de Evaluación — Boehm</h3>
+      <div class="tbl-wrap">
+        <table class="eval-table">
+          <thead>
+            <tr>
+              <th>Alto Nivel</th><th>Factor (Intermedio)</th><th>Primitiva / Métrica</th>
+              <th>Pregunta de evaluación</th><th>Esperado</th><th>Obtenido</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td rowspan="4"><strong>UTILIDAD</strong></td>
+              <td>Usabilidad</td><td>Accesibilidad</td>
+              <td>¿Duolingo es accesible para usuarios con discapacidades (lector de pantalla, contraste, tipografía)?</td>
+              <td><span class="badge b-bu">Bueno</span></td><td><span class="badge b-bu">Bueno — 3</span></td>
+            </tr>
+            <tr>
+              <td>Usabilidad</td><td>Legibilidad</td>
+              <td>¿El contenido textual es claro, bien estructurado y con tipografía adecuada para el aprendizaje?</td>
+              <td><span class="badge b-ex">Excelente</span></td><td><span class="badge b-ex">Excelente — 4</span></td>
+            </tr>
+            <tr>
+              <td>Confiabilidad</td><td>Exactitud</td>
+              <td>¿Los ejercicios y evaluaciones producen resultados precisos y sin errores en la calificación?</td>
+              <td><span class="badge b-ex">Excelente</span></td><td><span class="badge b-bu">Bueno — 3</span></td>
+            </tr>
+            <tr>
+              <td>Eficiencia</td><td>Eficiencia de ejecución</td>
+              <td>¿La app responde con tiempos de carga aceptables bajo condiciones normales de red?</td>
+              <td><span class="badge b-bu">Bueno</span></td><td><span class="badge b-bu">Bueno — 3</span></td>
+            </tr>
+            <tr>
+              <td rowspan="3"><strong>MANTENIMIENTO</strong></td>
+              <td>Comprensibilidad</td><td>Autodescriptividad</td>
+              <td>¿El sistema se autoexplica al usuario con tutoriales, tooltips y mensajes de ayuda claros?</td>
+              <td><span class="badge b-ex">Excelente</span></td><td><span class="badge b-ex">Excelente — 4</span></td>
+            </tr>
+            <tr>
+              <td>Flexibilidad</td><td>Expansividad</td>
+              <td>¿La arquitectura permite incorporar nuevos idiomas, funcionalidades y contenidos fácilmente?</td>
+              <td><span class="badge b-ex">Excelente</span></td><td><span class="badge b-ex">Excelente — 4</span></td>
+            </tr>
+            <tr>
+              <td>Modificabilidad</td><td>Consistencia</td>
+              <td>¿Las actualizaciones de la plataforma mantienen coherencia en la experiencia del usuario?</td>
+              <td><span class="badge b-bu">Bueno</span></td><td><span class="badge b-bu">Bueno — 3</span></td>
+            </tr>
+            <tr>
+              <td rowspan="3"><strong>PORTABILIDAD</strong></td>
+              <td>Portabilidad</td><td>Independencia de hardware</td>
+              <td>¿La plataforma opera correctamente en distintos dispositivos sin dependencias específicas de hardware?</td>
+              <td><span class="badge b-ex">Excelente</span></td><td><span class="badge b-ex">Excelente — 4</span></td>
+            </tr>
+            <tr>
+              <td>Portabilidad</td><td>Independencia de software</td>
+              <td>¿Duolingo funciona en distintos navegadores (Chrome, Firefox, Safari, Edge) sin degradación?</td>
+              <td><span class="badge b-ex">Excelente</span></td><td><span class="badge b-ex">Excelente — 4</span></td>
+            </tr>
+            <tr>
+              <td>Confiabilidad</td><td>Completitud</td>
+              <td>¿El sistema completa todas las funciones prometidas sin errores fatales o interrupciones frecuentes?</td>
+              <td><span class="badge b-bu">Bueno</span></td><td><span class="badge b-bu">Bueno — 3</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin-top:2rem; margin-bottom:1rem;">Resultados Consolidados — Boehm</h3>
+      <div class="score-row">
+        <div class="score-box sb-g">
+          <div class="sc-label">Utilidad</div>
+          <div class="sc-num">13</div>
+          <div class="sc-of">/ 16 puntos</div>
+          <div class="prog"><div class="prog-fill pf-g" style="width:81%"></div></div>
+        </div>
+        <div class="score-box sb-b">
+          <div class="sc-label">Mantenimiento</div>
+          <div class="sc-num">11</div>
+          <div class="sc-of">/ 12 puntos</div>
+          <div class="prog"><div class="prog-fill pf-b" style="width:92%"></div></div>
+        </div>
+        <div class="score-box sb-y">
+          <div class="sc-label">Portabilidad</div>
+          <div class="sc-num">11</div>
+          <div class="sc-of">/ 12 puntos</div>
+          <div class="prog"><div class="prog-fill pf-y" style="width:92%"></div></div>
+        </div>
+      </div>
+      <div class="total-box">
+        <span class="total-num" style="color:var(--sky);">87.5/100</span>
+        <p class="total-label">Puntaje Total Modelo Boehm (normalizado)</p>
+        <span class="total-verdict" style="background:rgba(56,189,248,0.1);border-color:rgba(56,189,248,0.2);color:var(--sky);">Calidad Muy Buena</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FURPS -->
+<section id="furps">
+  <div class="section-eyebrow">Modelo 03</div>
+  <h2>FURPS</h2>
+  <p style="max-width:640px; margin-bottom:2.5rem;">Desarrollado por Hewlett-Packard en 1987, clasifica la calidad del software en cinco dimensiones: Funcionalidad, Usabilidad, Confiabilidad, Desempeño y Soporte.</p>
+
+  <div class="model-block reveal">
+    <div class="model-header mh-gold">
+      <div class="model-icon-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 8v4l3 3"/>
+          <path d="M8 12H5"/><path d="M19 12h-3"/><path d="M12 5V2"/><path d="M12 22v-3"/>
+        </svg>
+      </div>
+      <div>
+        <div class="model-title">Modelo FURPS</div>
+        <div class="model-subtitle">Grady &amp; Caswell / Hewlett-Packard — 1987 · Funcionalidad, Usabilidad, Confiabilidad, Desempeño, Soporte</div>
+      </div>
+    </div>
+    <div class="model-body">
+      <div class="model-desc">
+        FURPS clasifica los requisitos del software en dos categorías: <strong style="color:rgba(255,255,255,0.8);">Funcionales (F)</strong> y <strong style="color:rgba(255,255,255,0.8);">No Funcionales (URPS)</strong>. Es un modelo de calidad fijo que permite evaluar cada dimensión de forma independiente y objetiva, facilitando la identificación de áreas de mejora específicas.
+      </div>
+
+      <!-- F -->
+      <div class="cap-block cap-green">
+        <div class="cap-block-label">F — Funcionalidad (Functionality) <span>16 pts max</span></div>
+        <div class="tbl-wrap">
+          <table class="eval-table">
+            <thead><tr><th>Atributo</th><th>Pregunta de evaluación</th><th>Esperado</th><th>Obtenido</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Conjunto de características</strong></td><td>¿Duolingo ofrece todas las características para un aprendizaje completo (lectura, escritura, escucha, habla)?</td><td><span class="badge b-ex">Excelente</span></td><td><span class="badge b-ex">Excelente — 4</span></td></tr>
+              <tr><td><strong>Capacidad del sistema</strong></td><td>¿El sistema maneja múltiples usuarios simultáneos sin degradar la experiencia individual?</td><td><span class="badge b-bu">Bueno</span></td><td><span class="badge b-bu">Bueno — 3</span></td></tr>
+              <tr><td><strong>Seguridad de la información</strong></td><td>¿Los datos del usuario (progreso, contraseña, info personal) están debidamente protegidos?</td><td><span class="badge b-ex">Excelente</span></td><td><span class="badge b-bu">Bueno — 3</span></td></tr>
+              <tr><td><strong>Generalidad</strong></td><td>¿Las funcionalidades son útiles para todos los niveles de usuario (principiante a avanzado)?</td><td><span class="badge b-ex">Excelente</span></td><td><span class="badge b-ex">Excelente — 4</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="subtotal-row">Subtotal F: <strong>14 / 16</strong></div>
+      </div>
+
+      <!-- U -->
+      <div class="cap-block cap-blue">
+        <div class="cap-block-label">U — Usabilidad (Usability) <span>16 pts max</span></div>
+        <div class="tbl-wrap">
+          <table class="eval-table">
+            <thead><tr><th>Atributo</th><th>Pregunta de evaluación</th><th>Esperado</th><th>Obtenido</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Factores humanos</strong></td><td>¿La interfaz está diseñada considerando los factores humanos (colores, tipografía, jerarquía visual)?</td><td><span class="badge b-ex">Excelente</span></td><td><span class="badge b-ex">Excelente — 4</span></td></tr>
+              <tr><td><strong>Estética</strong></td><td>¿El diseño visual es atractivo, coherente y motiva al usuario a continuar su aprendizaje?</td><td><span class="badge b-ex">Excelente</span></td><td><span class="badge b-ex">Excelente — 4</span></td></tr>
+              <tr><td><strong>Consistencia de interfaz</strong></td><td>¿Todos los elementos de la UI (botones, iconos, menús) son consistentes a lo largo de la app?</td><td><span class="badge b-ex">Excelente</span></td><td><span class="badge b-ex">Excelente — 4</span></td></tr>
+              <tr><td><strong>Documentación y ayuda</strong></td><td>¿Existen recursos de ayuda (FAQ, tutoriales, mensajes de onboarding) accesibles y claros?</td><td><span class="badge b-bu">Bueno</span></td><td><span class="badge b-bu">Bueno — 3</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="subtotal-row">Subtotal U: <strong>15 / 16</strong></div>
+      </div>
+
+      <!-- R -->
+      <div class="cap-block cap-yellow">
+        <div class="cap-block-label">R — Confiabilidad (Reliability) <span>12 pts max</span></div>
+        <div class="tbl-wrap">
+          <table class="eval-table">
+            <thead><tr><th>Atributo</th><th>Pregunta de evaluación</th><th>Esperado</th><th>Obtenido</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Frecuencia de fallos</strong></td><td>¿La plataforma presenta errores o caídas de forma poco frecuente en condiciones normales de uso?</td><td><span class="badge b-bu">Bueno</span></td><td><span class="badge b-bu">Bueno — 3</span></td></tr>
+              <tr><td><strong>Recuperación ante fallos</strong></td><td>¿Ante un error, el sistema guarda el progreso y permite retomar la sesión sin pérdida de datos?</td><td><span class="badge b-ex">Excelente</span></td><td><span class="badge b-ex">Excelente — 4</span></td></tr>
+              <tr><td><strong>Precisión de resultados</strong></td><td>¿Las respuestas aceptadas/rechazadas por el sistema son siempre precisas y consistentes?</td><td><span class="badge b-bu">Bueno</span></td><td><span class="badge b-bu">Bueno — 3</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="subtotal-row">Subtotal R: <strong>10 / 12</strong></div>
+      </div>
+
+      <!-- P -->
+      <div class="cap-block cap-red">
+        <div class="cap-block-label">P — Desempeño (Performance) <span>12 pts max</span></div>
+        <div class="tbl-wrap">
+          <table class="eval-table">
+            <thead><tr><th>Atributo</th><th>Pregunta de evaluación</th><th>Esperado</th><th>Obtenido</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Velocidad de respuesta</strong></td><td>¿Las lecciones y ejercicios responden en menos de 2 segundos bajo conexión estándar?</td><td><span class="badge b-bu">Bueno</span></td><td><span class="badge b-bu">Bueno — 3</span></td></tr>
+              <tr><td><strong>Consumo de recursos</strong></td><td>¿La aplicación web no consume recursos excesivos de CPU/RAM durante el uso normal?</td><td><span class="badge b-bu">Bueno</span></td><td><span class="badge b-bu">Bueno — 3</span></td></tr>
+              <tr><td><strong>Escalabilidad</strong></td><td>¿El sistema mantiene su desempeño durante picos de tráfico (eventos especiales, lanzamientos)?</td><td><span class="badge b-bu">Bueno</span></td><td><span class="badge b-re">Regular — 2</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="subtotal-row">Subtotal P: <strong>8 / 12</strong></div>
+      </div>
+
+      <!-- S -->
+      <div class="cap-block cap-purple">
+        <div class="cap-block-label">S — Soporte (Supportability) <span>12 pts max</span></div>
+        <div class="tbl-wrap">
+          <table class="eval-table">
+            <thead><tr><th>Atributo</th><th>Pregunta de evaluación</th><th>Esperado</th><th>Obtenido</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Facilidad de mantenimiento</strong></td><td>¿La plataforma libera actualizaciones regulares con mejoras y correcciones de errores?</td><td><span class="badge b-ex">Excelente</span></td><td><span class="badge b-ex">Excelente — 4</span></td></tr>
+              <tr><td><strong>Internacionalización</strong></td><td>¿La interfaz está disponible en múltiples idiomas y se adapta a distintos contextos culturales?</td><td><span class="badge b-ex">Excelente</span></td><td><span class="badge b-ex">Excelente — 4</span></td></tr>
+              <tr><td><strong>Soporte al usuario</strong></td><td>¿Existe un canal de soporte accesible (foro, email, centro de ayuda) que responde oportunamente?</td><td><span class="badge b-bu">Bueno</span></td><td><span class="badge b-bu">Bueno — 3</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="subtotal-row">Subtotal S: <strong>11 / 12</strong></div>
+      </div>
+
+      <h3 style="margin-top:2rem; margin-bottom:1rem;">Resultados por Dimensión — FURPS</h3>
+      <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:0.8rem; margin:1rem 0;">
+        <div class="score-box sb-g"><div class="sc-label">F</div><div class="sc-num" style="font-size:1.6rem;">14</div><div class="sc-of">/16</div><div class="prog"><div class="prog-fill pf-g" style="width:88%"></div></div></div>
+        <div class="score-box sb-b"><div class="sc-label">U</div><div class="sc-num" style="font-size:1.6rem;">15</div><div class="sc-of">/16</div><div class="prog"><div class="prog-fill pf-b" style="width:94%"></div></div></div>
+        <div class="score-box sb-y"><div class="sc-label">R</div><div class="sc-num" style="font-size:1.6rem;">10</div><div class="sc-of">/12</div><div class="prog"><div class="prog-fill pf-y" style="width:83%"></div></div></div>
+        <div class="score-box sb-r"><div class="sc-label">P</div><div class="sc-num" style="font-size:1.6rem;">8</div><div class="sc-of">/12</div><div class="prog"><div class="prog-fill pf-r" style="width:67%"></div></div></div>
+        <div class="score-box" style="background:rgba(139,92,246,0.06); border-color:rgba(139,92,246,0.15);">
+          <div class="sc-label">S</div>
+          <div class="sc-num" style="font-size:1.6rem; color:var(--purple);">11</div>
+          <div class="sc-of">/12</div>
+          <div class="prog"><div class="prog-fill pf-p" style="width:92%"></div></div>
+        </div>
+      </div>
+      <div class="total-box">
+        <span class="total-num" style="color:var(--gold);">85/100</span>
+        <p class="total-label">Puntaje Total Modelo FURPS (normalizado)</p>
+        <span class="total-verdict" style="background:rgba(245,158,11,0.1);border-color:rgba(245,158,11,0.2);color:var(--gold);">Calidad Buena · Performance es área de mejora</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTADOS -->
+<section id="resultados">
+  <div class="section-eyebrow">Análisis comparativo</div>
+  <h2>Resultados Generales</h2>
+  <p style="max-width:640px; margin-bottom:2.5rem;">Comparativa normalizada de los tres modelos aplicados sobre 100 puntos, con identificación de fortalezas y áreas de mejora.</p>
+
+  <div class="card reveal">
+    <h3 style="margin-bottom:1.8rem;">Comparativa de los Tres Modelos</h3>
+
+    <div class="compare-row">
+      <div class="compare-header">
+        <span class="compare-name">Modelo McCall</span>
+        <span class="compare-score" style="color:var(--green);">89 / 100</span>
+      </div>
+      <div class="compare-bar"><div class="compare-fill" style="width:89%; background:linear-gradient(90deg,#16a34a,#4ade80);"></div></div>
+      <div class="compare-sub">Operación 85% · Transición 93% · Revisión 90%</div>
+    </div>
+    <div class="compare-row">
+      <div class="compare-header">
+        <span class="compare-name">Modelo Boehm</span>
+        <span class="compare-score" style="color:var(--sky);">87.5 / 100</span>
+      </div>
+      <div class="compare-bar"><div class="compare-fill" style="width:87.5%; background:linear-gradient(90deg,#0369a1,#38bdf8);"></div></div>
+      <div class="compare-sub">Utilidad 81% · Mantenimiento 92% · Portabilidad 92%</div>
+    </div>
+    <div class="compare-row">
+      <div class="compare-header">
+        <span class="compare-name">Modelo FURPS</span>
+        <span class="compare-score" style="color:var(--gold);">85 / 100</span>
+      </div>
+      <div class="compare-bar"><div class="compare-fill" style="width:85%; background:linear-gradient(90deg,#b45309,#f59e0b);"></div></div>
+      <div class="compare-sub">F 88% · U 94% · R 83% · P 67% · S 92%</div>
+    </div>
+
+    <div class="avg-banner">
+      <div>
+        <div class="avg-label">Promedio General</div>
+        <div class="avg-num">87.2 / 100</div>
+      </div>
+      <p>Duolingo demuestra un alto nivel de calidad en los tres modelos evaluados. El área con mayor oportunidad de mejora es el <strong style="color:rgba(255,255,255,0.7);">Desempeño bajo picos de tráfico</strong>, identificado por el modelo FURPS.</p>
+    </div>
+  </div>
+
+  <div class="card reveal reveal-d1" style="margin-top:1.5rem;">
+    <h3 style="margin-bottom:0.5rem;">Fortalezas y Áreas de Mejora</h3>
+    <div class="strengths-grid">
+      <div>
+        <div class="str-head" style="color:var(--green);">Dimensiones destacadas</div>
+        <div class="metric-row">
+          <span class="metric-name">Usabilidad / Interfaz</span>
+          <div class="metric-bar-wrap">
+            <div class="metric-mini"><div class="prog-fill pf-g" style="width:97%"></div></div>
+            <span class="metric-pct" style="color:var(--green);">97%</span>
+          </div>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Interoperabilidad</span>
+          <div class="metric-bar-wrap">
+            <div class="metric-mini"><div class="prog-fill pf-g" style="width:95%"></div></div>
+            <span class="metric-pct" style="color:var(--green);">95%</span>
+          </div>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Portabilidad</span>
+          <div class="metric-bar-wrap">
+            <div class="metric-mini"><div class="prog-fill pf-g" style="width:93%"></div></div>
+            <span class="metric-pct" style="color:var(--green);">93%</span>
+          </div>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Flexibilidad / Expansividad</span>
+          <div class="metric-bar-wrap">
+            <div class="metric-mini"><div class="prog-fill pf-g" style="width:100%"></div></div>
+            <span class="metric-pct" style="color:var(--green);">100%</span>
+          </div>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Soporte / Mantenimiento</span>
+          <div class="metric-bar-wrap">
+            <div class="metric-mini"><div class="prog-fill pf-g" style="width:92%"></div></div>
+            <span class="metric-pct" style="color:var(--green);">92%</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="str-head" style="color:var(--coral);">Áreas de oportunidad</div>
+        <div class="metric-row">
+          <span class="metric-name">Escalabilidad bajo tráfico</span>
+          <div class="metric-bar-wrap">
+            <div class="metric-mini"><div class="prog-fill pf-r" style="width:50%"></div></div>
+            <span class="metric-pct" style="color:var(--coral);">50%</span>
+          </div>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Seguridad de datos</span>
+          <div class="metric-bar-wrap">
+            <div class="metric-mini"><div class="prog-fill pf-y" style="width:75%"></div></div>
+            <span class="metric-pct" style="color:var(--gold);">75%</span>
+          </div>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Accesibilidad para discapacidades</span>
+          <div class="metric-bar-wrap">
+            <div class="metric-mini"><div class="prog-fill pf-y" style="width:75%"></div></div>
+            <span class="metric-pct" style="color:var(--gold);">75%</span>
+          </div>
+        </div>
+        <div class="metric-row">
+          <span class="metric-name">Consumo de recursos web</span>
+          <div class="metric-bar-wrap">
+            <div class="metric-mini"><div class="prog-fill pf-y" style="width:75%"></div></div>
+            <span class="metric-pct" style="color:var(--gold);">75%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONCLUSIONES -->
+<section id="conclusiones">
+  <div class="section-eyebrow">Reflexión final</div>
+  <h2>Conclusiones</h2>
+  <p style="max-width:640px; margin-bottom:2rem;">La aplicación de los tres modelos permite una evaluación integral y complementaria de la calidad de Duolingo desde múltiples perspectivas.</p>
+
+  <div class="conc-grid reveal">
+    <div class="conc-card cc-g">
+      <h4>Calidad General Sobresaliente</h4>
+      <p>Duolingo obtuvo un promedio de <strong style="color:rgba(255,255,255,0.75);">87.2/100</strong> en los tres modelos evaluados, evidenciando un alto estándar de desarrollo. La plataforma satisface notablemente los criterios de usabilidad, funcionalidad y portabilidad.</p>
+    </div>
+    <div class="conc-card cc-b">
+      <h4>McCall: Operación y Transición Fuertes</h4>
+      <p>McCall reveló que Duolingo destaca en <strong style="color:rgba(255,255,255,0.75);">Transición (93%)</strong> y <strong style="color:rgba(255,255,255,0.75);">Revisión (90%)</strong>. La plataforma es altamente portable e interoperable, funcionando eficientemente en múltiples entornos y dispositivos.</p>
+    </div>
+    <div class="conc-card cc-y">
+      <h4>Boehm: Excelente Mantenibilidad</h4>
+      <p>Boehm destaca la <strong style="color:rgba(255,255,255,0.75);">capacidad de expansión</strong> de Duolingo como su punto más fuerte. La incorporación continua de funcionalidades (IA generativa, historias, podcasts) demuestra una arquitectura bien planificada.</p>
+    </div>
+    <div class="conc-card cc-r">
+      <h4>FURPS: Desempeño como Área de Mejora</h4>
+      <p>FURPS identificó el <strong style="color:rgba(255,255,255,0.75);">Desempeño (67%)</strong> como la dimensión más débil, especialmente ante picos de tráfico. Se recomienda optimizar la infraestructura de escalabilidad del sistema.</p>
+    </div>
+  </div>
+
+  <div class="card reveal reveal-d1" style="margin-top:1.5rem;">
+    <h3 style="margin-bottom:1.2rem;">Recomendaciones Finales</h3>
+    <div class="rec-grid">
+      <div class="rec-card">
+        <span class="rec-num">REC — 01</span>
+        <div class="rec-title">Optimización de Desempeño</div>
+        <div class="rec-body">Implementar CDN adicionales y cacheo avanzado para mejorar los tiempos de respuesta en momentos de alta demanda y picos de tráfico.</div>
+      </div>
+      <div class="rec-card">
+        <span class="rec-num">REC — 02</span>
+        <div class="rec-title">Fortalecer Seguridad de Datos</div>
+        <div class="rec-body">Mejorar la transparencia en el manejo de datos de usuario y reforzar el cumplimiento del GDPR para usuarios en contextos regulados.</div>
+      </div>
+      <div class="rec-card">
+        <span class="rec-num">REC — 03</span>
+        <div class="rec-title">Mejorar Accesibilidad</div>
+        <div class="rec-body">Ampliar el soporte para lectores de pantalla y usuarios con daltonismo, aumentando la inclusividad y el cumplimiento de estándares WCAG.</div>
+      </div>
+    </div>
+    <div class="final-note" style="margin-top:1.5rem;">
+      <strong>Nota metodológica:</strong> Los modelos McCall, Boehm y FURPS son herramientas complementarias que permiten una evaluación integral del software. Cada uno aporta una perspectiva diferente: McCall desde el <em>usuario</em>, Boehm desde la <em>arquitectura técnica</em> y FURPS desde los <em>requisitos funcionales y no funcionales</em>. Usados en conjunto, proporcionan una visión holística de la calidad que ningún modelo individual puede ofrecer de manera aislada.
+    </div>
+  </div>
+
+  <div class="card reveal reveal-d2" style="margin-top:1.5rem;">
+    <h3 style="margin-bottom:1rem;">Referencias Bibliográficas</h3>
+    <ul class="refs-list">
+      <li>Callejas-Cuervo, M., Alarcón-Aldana, A. C., &amp; Álvarez-Carreño, A. M. (2017). <em>Modelos de calidad del software, un estado del arte.</em> Entramado, 13(1), 236–250.</li>
+      <li>McCall, J. A., Richards, P. K., &amp; Walters, G. F. (1977). <em>Factors in Software Quality.</em> NTIS.</li>
+      <li>Boehm, B. W. (1978). <em>Characteristics of Software Quality.</em> North-Holland Publishing Co.</li>
+      <li>Grady, R. B., &amp; Caswell, D. L. (1987). <em>Software Metrics: Establishing a Company-Wide Program.</em> Prentice Hall.</li>
+      <li>Rey, A. (2015). <em>LEM – Evaluación de la Calidad de la Tecnología Educativa, Capítulo II: Modelos de Calidad.</em> CVUDES.</li>
+      <li>Pressman, R. (2010). <em>Ingeniería del Software: Un enfoque práctico</em> (7ª ed.). McGraw-Hill.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <p>Evaluación de Modelos de Calidad de Software &nbsp;·&nbsp; <strong style="color:rgba(255,255,255,0.5);">Duolingo</strong> &nbsp;·&nbsp; McCall, Boehm y FURPS</p>
+  <p>Basado en: Callejas-Cuervo et al. (2017) &nbsp;·&nbsp; LEM CVUDES (2015) &nbsp;·&nbsp; <a href="https://www.duolingo.com" target="_blank">duolingo.com</a></p>
+</footer>
+
+<script>
+  // ── Intersection Observer for reveal animations
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // ── Animated progress bars on scroll
+  const barObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const bars = entry.target.querySelectorAll('.prog-fill, .compare-fill');
+        bars.forEach(bar => {
+          const w = bar.style.width;
+          bar.style.width = '0%';
+          setTimeout(() => {
+            bar.style.transition = 'width 1.1s cubic-bezier(0.4,0,0.2,1)';
+            bar.style.width = w;
+          }, 200);
+        });
+        barObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.3 });
+
+  document.querySelectorAll('.model-block, .card').forEach(el => barObserver.observe(el));
+
+  // ── Nav active state on scroll
+  const sections = document.querySelectorAll('section[id], div[id]');
+  const navLinks = document.querySelectorAll('nav ul li a');
+
+  const navObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(a => a.style.color = '');
+        const active = document.querySelector(`nav a[href="#${entry.target.id}"]`);
+        if (active) active.style.color = 'rgba(255,255,255,0.9)';
+      }
+    });
+  }, { threshold: 0.4 });
+
+  sections.forEach(s => navObserver.observe(s));
+
+  // ── Stagger animation for hero elements already rendered
+  window.addEventListener('load', () => {
+    document.querySelectorAll('.score-chip').forEach((chip, i) => {
+      chip.style.opacity = '0';
+      chip.style.transform = 'translateY(16px)';
+      setTimeout(() => {
+        chip.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+        chip.style.opacity = '1';
+        chip.style.transform = 'translateY(0)';
+      }, 600 + i * 100);
+    });
+  });
+</script>
+</body>
+</html>
